@@ -4,3 +4,7 @@ allowBuilds:
 ignoredBuiltDependencies:
   - esbuild
   - sharp
+
+# AVD-2026-1968828 / GHSA-p4f5-76q4-ffq7：astro 自带的 vite 需强制升到修复版本
+overrides:
+  vite: ^6.4.6

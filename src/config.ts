@@ -99,6 +99,12 @@ export const labConfig : LabConfig = [
         icon: "assets/icons/blockboard.svg", 
     },
     {
+        name: "GravityChess",
+        description: "A real-time online gravity chess game",
+        url: "https://chess.motues.top/",
+        icon: "assets/icons/chess.svg", 
+    },
+    {
         name: "Status Page",
         description: "A fancy self-hosted monitoring tool",
         url: "https://status.motues.top",
