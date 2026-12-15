@@ -19,7 +19,7 @@ export const siteConfig: SiteConfig = {
         region: "CN" // Region of the mirror site, 
     },
 
-    favicon: "/favicon/favicon.ico" // Path of the favicon, relative to the /public directory
+    favicon: "/favicon/favicon.svg" // Path of the favicon, relative to the /public directory
 }
 
 export const profileConfig: ProfileConfig = {

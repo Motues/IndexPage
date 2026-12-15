@@ -33,13 +33,11 @@ if (isLocal) {
     imageLoad = await image();
 }
 ---
-<!-- <div class={className}> -->
-    { 
+{ 
     isLocal && imageLoad && 
     <Image src={imageLoad} alt={alt || ""}  id={id || ""} class={className || ""}/>
-    }
-    {
+}
+{
     !isLocal &&
     <img src={src} alt={alt || ""}  id={id || ""} class={className || ""}/>
-    }
-<!-- </div> -->
+}

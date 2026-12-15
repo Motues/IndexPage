@@ -1,13 +1,9 @@
 ---
-import path from 'path'
 import { profileConfig } from "../config";
-import { Image } from 'astro:assets';
 import ImageModule from "./misc/ImageModule.astro"
 import IconModule from './misc/IconModule.astro'
 
 const config = profileConfig;
-
-import img from "../assets/Motues.jpg"
 ---
 
 <div class="profile">
@@ -75,7 +71,6 @@ import img from "../assets/Motues.jpg"
     margin: 10px;
 }
 
-/* 自定义提示框样式 */
 .link {
     position: relative;
 }
@@ -116,7 +111,6 @@ import img from "../assets/Motues.jpg"
 }
 </style>
 
-<!-- ImageModule 的 css 样式需要设置为 is:global 才能应用 -->
 <style is:global>
 .avatar { 
     display: block;

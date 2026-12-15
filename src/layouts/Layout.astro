@@ -7,9 +7,6 @@ import Footer from '@components/Footer.astro';
 import { ClientRouter } from "astro:transitions";
 
 const pageTitle = `${siteConfig.title} - ${siteConfig.subTitle}`;
-const backgroundImageEnabled = siteConfig.backgroundImage.enabled;
-const backgroundImageUrl = url(siteConfig.backgroundImage.url);
-
 
 ---
 <!DOCTYPE html>
@@ -39,38 +36,25 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content={`${profileConfig.description}. This is a ${profileConfig.name} site, which is built with Astro.`}>
     <meta name="author" content={profileConfig.name}>
-    <link rel="icon" href={url(siteConfig.favicon)} type="image/x-icon">
-    <!-- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius+Swash+Caps"> -->
-    <!-- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius"> -->
-    <!-- <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet"> -->
+    <link rel="icon" href={url(siteConfig.favicon)} type="image/svg+xml">
     <title>{pageTitle}</title>
     <ClientRouter />
     <script defer src="https://umami.motues.top/script.js" data-hash is:inline></script>
 </head>
 <body class="layout-body">
-    <!-- 流体墨迹背景：一片全屏 WebGL 画布，用域扭曲噪声模拟墨水在水中的扩散 -->
     <canvas id="ink-bg" class="ink-bg" transition:persist aria-hidden="true"></canvas>
     <script is:inline>
-        /* 墨水扩散背景：单个全屏 fragment shader（域扭曲 fBm）。
-           渲染分辨率刻意低于显示分辨率（墨迹本来就是低频的），
-           再叠加限帧 + 自适应降质，保证低端设备也顺滑。 */
         (function () {
             var canvas = document.getElementById('ink-bg');
             if (!canvas || canvas.dataset.inkBound === '1') return;
             canvas.dataset.inkBound = '1';
 
-            /* ------------------------------------------------------------
-               随机种子
-               每次进入页面抽一个新种子，墨迹就是另一片；
-               想固定看某一张（比如分享给别人的链接），用 ?seed=12345
-               ------------------------------------------------------------ */
             var seed = (function () {
                 var m = /[?&]seed=(\d+)/.exec(window.location.search);
                 return m ? (parseInt(m[1], 10) >>> 0)
                          : (Math.random() * 4294967296) >>> 0;
             })();
 
-            /* mulberry32：够随机，而且同一个种子永远得到同一张图 */
             var rng = (function (a) {
                 return function () {
                     a = (a + 0x6D2B79F5) | 0;
@@ -81,14 +65,13 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
             })(seed);
 
             var inkSeed = {
-                off: [rng() * 64, rng() * 64],   /* 噪声场平移 */
-                ph: [rng(), rng()],              /* 慢速对流相位 */
-                zoom: 0.80 + rng() * 0.45,       /* 墨团大小 */
-                time: rng() * 300                /* 动画起始时刻 */
+                off: [rng() * 64, rng() * 64], 
+                ph: [rng(), rng()], 
+                zoom: 0.80 + rng() * 0.45, 
+                time: rng() * 300 
             };
             canvas.dataset.inkSeed = String(seed);
 
-            /* CSS 兜底渐变也换个落点：加载第一帧之前、没有 WebGL 的时候用得到 */
             (function () {
                 var spots = [[22, 26], [78, 30], [60, 82], [16, 84]];
                 for (var i = spots.length - 1; i > 0; i--) {
@@ -106,14 +89,14 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
             var gl = null;
             try {
                 gl = canvas.getContext('webgl', {
-                    alpha: true,          // 第一帧之前保持透明，露出 CSS 兜底渐变
+                    alpha: true, 
                     antialias: false,
                     depth: false,
                     stencil: false,
                     premultipliedAlpha: true
                 });
             } catch (e) { gl = null; }
-            if (!gl) return;              // 没有 WebGL：canvas 留空，直接显示 CSS 渐变
+            if (!gl) return; 
 
             var VERT = [
                 'attribute vec2 aPos;',
@@ -135,10 +118,9 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 'uniform vec3  uInkC;',
                 'uniform vec3  uGlow;',
                 'uniform float uVignette;',
-                '/* 每次进入页面随机一次的种子（见 JS 里的 inkSeed） */',
-                'uniform vec2  uSeedOff;   /* 噪声场平移：换一片墨迹区域 */',
-                'uniform vec2  uSeedPh;    /* 慢速对流 / 漂移的起始相位 */',
-                'uniform float uSeedZoom;  /* 墨团大小 */',
+                'uniform vec2  uSeedOff;',
+                'uniform vec2  uSeedPh;',
+                'uniform float uSeedZoom;',
                 '',
                 'float hash21(vec2 p) {',
                 '    p = fract(p * vec2(123.34, 456.21));',
@@ -168,8 +150,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 '    return v;',
                 '}',
                 '',
-                '/* 连续色带：所有颜色沿同一条平滑曲线过渡，',
-                '   避免多层 mix 造成的“色块 / 迷彩”拼接感 */',
                 'vec3 ramp(float u) {',
                 '    u = clamp(u, 0.0, 1.0);',
                 '    vec3 c = uBase;',
@@ -182,18 +162,15 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 '',
                 'void main() {',
                 '    vec2 frag = gl_FragCoord.xy;',
-                '    vec2 sp = (frag - 0.5 * uRes) / min(uRes.x, uRes.y);  /* 屏幕坐标，不随流体旋转 */',
+                '    vec2 sp = (frag - 0.5 * uRes) / min(uRes.x, uRes.y);',
                 '    vec2 p = sp;',
                 '    float t = uTime;',
                 '',
-                '    /* 种子只作用在「取样位置」和「慢速相位」上：旋转、墨心、暗角这些',
-                '       决定构图的东西保持原样，换种子只是换一片墨迹，画面不会失手 */',
                 '    float tau = 6.2831853;',
                 '    float z0 = 0.90 * uSeedZoom;',
                 '    float z1 = 1.20 * uSeedZoom;',
                 '    float z2 = 1.00 * uSeedZoom;',
                 '',
-                '    /* 整幅画面极慢地旋转 + 呼吸，模拟水体的对流 */',
                 '    float ang = 0.14 * sin(t * 0.0155 + tau * uSeedPh.x)',
                 '              + 0.06 * sin(t * 0.0058 + 2.3 + tau * uSeedPh.y);',
                 '    float cs = cos(ang);',
@@ -204,15 +181,12 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 '    vec2 drift = 0.22 * vec2(sin(t * 0.0120 + 1.1 + tau * uSeedPh.x),',
                 '                             cos(t * 0.0085 + tau * uSeedPh.y));',
                 '',
-                '    /* 一滴墨缓慢下沉：围绕漂移的墨心做环形扰动，带出丝状尾迹 */',
                 '    vec2 core = 0.52 * vec2(sin(t * 0.0092 + 0.4 + tau * uSeedPh.y),',
                 '                            cos(t * 0.0074 - 1.2 + tau * uSeedPh.x));',
                 '    vec2 dvec = p - core;',
                 '    float dc = length(dvec) + 1e-4;',
                 '    p += 0.07 * (dvec / dc) * sin(dc * 6.5 - t * 0.22) * exp(-dc * 1.5);',
                 '',
-                '    /* 三层域扭曲：墨滴在水里散开成丝的关键。',
-                '       uSeedOff 只加在第一层，后面两层通过 q / r 自然带上 */',
                 '    vec2 q = vec2(',
                 '        fbm(p * z0 + drift * 1.10 + uSeedOff + vec2(0.0, 0.040 * t)),',
                 '        fbm(p * z0 + drift * 1.10 + uSeedOff + vec2(4.7, 2.3) - vec2(0.032 * t, 0.022 * t))',
@@ -223,7 +197,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 '    );',
                 '    float f = fbm(p * z2 + 1.70 * r + drift * 0.8);',
                 '',
-                '    /* 把三个尺度的结果揉成一个连续场：大团的晕 + 细的丝 */',
                 '    float field = 0.62 * f',
                 '                + 0.30 * length(q - 0.5) * 1.70',
                 '                + 0.26 * length(r - 0.5) * 1.60;',
@@ -232,15 +205,13 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 '    float silk = smoothstep(0.62, 1.00, 1.0 - abs(2.0 * f - 1.0));',
                 '',
                 '    vec3 col = ramp(u);',
-                '    col = mix(col, uGlow, 0.20 * silk);          /* 若隐若现的亮丝 */',
-                '    col *= 1.0 + 0.10 * (field - 0.5);           /* 轻微的体积感 */',
+                '    col = mix(col, uGlow, 0.20 * silk);',
+                '    col *= 1.0 + 0.10 * (field - 0.5);',
                 '',
-                '    /* 上方来的柔和光 + 屏幕固定的暗角，做出纵深 */',
                 '    col *= 1.0 + 0.10 * smoothstep(-0.45, 0.60, sp.y);',
                 '    float d = length(sp * vec2(1.0, 1.12));',
                 '    col *= mix(1.0, uVignette, smoothstep(0.30, 1.00, d));',
                 '',
-                '    /* 抖动，避免 8bit 色带 */',
                 '    col += (hash21(frag + fract(t * 0.37)) - 0.5) * (1.5 / 255.0);',
                 '',
                 '    gl_FragColor = vec4(col, 1.0);',
@@ -269,7 +240,7 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 gl.linkProgram(prog);
                 if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
             }
-            if (!prog) {                 // 着色器编译失败：隐藏画布，退回 CSS 渐变
+            if (!prog) { 
                 canvas.style.display = 'none';
                 return;
             }
@@ -308,7 +279,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 ];
             }
 
-            /* 调色板直接读 CSS 变量，主题配色只在一个地方维护 */
             function readPalette() {
                 var cs = getComputedStyle(document.documentElement);
                 var dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -333,7 +303,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 ];
             }
 
-            /* 亮暗主题切换时颜色渐变过去，而不是硬切 */
             function blendPalette(k) {
                 cur.base = mixTo(cur.base, tgt.base, k);
                 cur.a = mixTo(cur.a, tgt.a, k);
@@ -383,9 +352,9 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             if (reduceMotion) {
-                draw(inkSeed.time + 37.0);   // 只画一帧静止的墨迹（起始时刻也带种子）
+                draw(inkSeed.time + 37.0); 
             } else {
-                var FRAME_MS = 33;           // 限到 ~30fps，这么慢的流动完全看不出差别
+                var FRAME_MS = 33; 
                 var start = performance.now();
                 var lastDraw = start;
                 var hiddenSince = 0;
@@ -402,7 +371,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                     blendPalette(1 - Math.exp(-elapsed / 700));
                     draw((now - start) / 1000 + inkSeed.time);
 
-                    /* 连续偏慢就降一档分辨率（最多降两级） */
                     if (performance.now() - t0 > 26 && quality > 0.6) {
                         if (++slowFrames > 30) {
                             slowFrames = 0;
@@ -416,7 +384,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
 
                 raf = requestAnimationFrame(tick);
 
-                /* 切到后台就停渲染；回来时把时钟接上，避免墨迹“跳一下” */
                 document.addEventListener('visibilitychange', function () {
                     if (document.hidden) {
                         hiddenSince = performance.now();
@@ -434,7 +401,6 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
                 });
             }
 
-            /* 主题变化 -> 重新读色，交给 blendPalette 平滑过渡 */
             if (window.MutationObserver) {
                 new MutationObserver(function () { tgt = readPalette(); })
                     .observe(document.documentElement, {
@@ -451,7 +417,7 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
 
             canvas.addEventListener('webglcontextlost', function (e) {
                 e.preventDefault();
-                canvas.style.display = 'none';   // 退回 CSS 渐变
+                canvas.style.display = 'none'; 
             });
         })();
     </script>
@@ -474,17 +440,8 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
   font-style: normal;
   font-display: swap;
 }
-
-/* @font-face {
-  font-family: 'Comic Sans MS';
-  src: url('/fonts/ComicSansMS-Bold.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-} */
-/* 默认主体，白天模式 */
 :root {
-    --bg-color: #f7f7ff;
+    --bg-color: #F3F0E5;
     --text-color: #000000;
     --footer-text-color: #000000;
     --link-color: #003b6e;
@@ -493,22 +450,20 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
 
     --image-shadow-color: rgba(0, 0, 0, 0.15);
     
-    /* 墨迹背景调色板（亮色：清水里晕开的水彩墨，由 canvas 里的 shader 读取） */
-    --color-background-primary: #F8F8F8;
+    --color-background-primary: #F3F0E5;
     --color-text: #333;
     --color-content-bg: rgba(255, 255, 255, 0.85);
     --color-shadow: rgba(0, 0, 0, 0.1);
 
-    --ink-base: #F4F3EF; /* 水的底色（乳白） */
-    --ink-a:    #A2C0DC; /* 蓝墨 */
-    --ink-b:    #DEBCC9; /* 胭脂墨 */
-    --ink-c:    #ABCBB9; /* 青墨 */
-    --ink-glow: #E9E3F3; /* 高光：近白的淡紫，用来做“开雾”的亮部 */
+    --ink-base: #F3F0E5;
+    --ink-a:    #90B9C1;
+    --ink-b:    #98C2A8;
+    --ink-c:    #5B8E86;
+    --ink-glow: #F8F6EB;
 }
 
-/* 黑暗模式 */
 [data-theme="dark"] {
-    --bg-color: #031116;
+    --bg-color: #0A0A0A;
     --text-color: #ffffff;
     --footer-text-color: #ffffff;
     --link-color: #57ace7;
@@ -517,17 +472,16 @@ const backgroundImageUrl = url(siteConfig.backgroundImage.url);
 
     --image-shadow-color: rgba(59, 130, 246, 0.4);
     
-    /* 墨迹背景调色板（暗色：深水里的墨，带发光感） */
-    --color-background-primary: #121212;
+    --color-background-primary: #0A0A0A;
     --color-text: #E0E0E0; 
     --color-content-bg: rgba(30, 30, 30, 0.85);
     --color-shadow: rgba(255, 255, 255, 0.1);
 
-    --ink-base: #070C1A; /* 深水底色 */
-    --ink-a:    #23507F; /* 深蓝墨 */
-    --ink-b:    #5A46A0; /* 靛紫墨 */
-    --ink-c:    #1B6E7C; /* 暗青墨 */
-    --ink-glow: #A9A6F5; /* 冷紫辉光 */
+    --ink-base: #0A0A0A; 
+    --ink-a:    #113548; 
+    --ink-b:    #174B63;
+    --ink-c:    #1F655F; 
+    --ink-glow: #8BC4C5;
 }
 
 .layout-body { 
@@ -556,22 +510,13 @@ body {
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
-    background-color: var(--color-background-primary); /* 使用新变量 */
+    background-color: var(--color-background-primary);
     color: var(--text-color);
     position: relative;
     height: 100%;
     width: 100%;
     transition: background-color 0.5s ease, color 0.5s ease;
 }
-
-/* ============================================================
-   墨迹背景 (Ink in water)
-   ------------------------------------------------------------
-   真正的流体流动由上面 canvas 里的 WebGL shader 负责（域扭曲 fBm）。
-   这里的 background-image 只是兜底：没有 WebGL、着色器编译失败，
-   或者画布还没出第一帧时显示。底色和墨色都取自 --ink-* 变量，
-   所以两种模式共用同一套配色定义。
-   ============================================================ */
 
 .ink-bg {
     position: fixed;
@@ -582,8 +527,6 @@ body {
     height: 100%;
     pointer-events: none;
     background-color: var(--ink-base);
-    /* 端点用「同色透明」而不是 transparent，过渡途中不会发灰。
-       落点由 --ink-p1..4 决定，JS 每次进入页面随机一次（var 里的值是兜底默认） */
     background-image:
         radial-gradient(78% 68% at var(--ink-p1, 22% 26%),
             var(--ink-a) 0%, color-mix(in srgb, var(--ink-a) 0%, transparent) 70%),
@@ -595,3 +538,16 @@ body {
             var(--ink-glow) 0%, color-mix(in srgb, var(--ink-glow) 0%, transparent) 76%);
     transition: background-color 0.8s ease;
 }
+
+[data-theme="dark"] .ink-bg {
+    background-image:
+        radial-gradient(78% 68% at var(--ink-p1, 22% 26%),
+            color-mix(in srgb, var(--ink-a) 48%, transparent) 0%, transparent 70%),
+        radial-gradient(72% 62% at var(--ink-p2, 78% 30%),
+            color-mix(in srgb, var(--ink-b) 40%, transparent) 0%, transparent 72%),
+        radial-gradient(82% 72% at var(--ink-p3, 60% 82%),
+            color-mix(in srgb, var(--ink-c) 34%, transparent) 0%, transparent 74%),
+        radial-gradient(64% 58% at var(--ink-p4, 16% 84%),
+            color-mix(in srgb, var(--ink-glow) 14%, transparent) 0%, transparent 76%);
+}
+</style>
