@@ -25,6 +25,7 @@ export const siteConfig: SiteConfig = {
 export const profileConfig: ProfileConfig = {
     avatar: "assets/Motues.jpg", // Relative to the /src directory. Relative to the /public directory if it starts with '/'
     name: "Motues",
+    signature: "/logo.svg", // Optional: signature image (svg/png/jpg/webp), same path rules as avatar; height matches the name text
     description: "Like River!",
     introPage: "https://www.motues.top",
     links: [

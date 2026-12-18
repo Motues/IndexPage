@@ -1,0 +1,48 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import ImageModule from "./ImageModule.astro";
+
+interface Props {
+    src: string;
+    alt?: string;
+    class?: string;
+}
+
+const { src, alt = "" } = Astro.props;
+const className = Astro.props.class ?? "";
+
+const cleanSrc = src.split(/[?#]/)[0];
+const isSvg = cleanSrc.toLowerCase().endsWith(".svg");
+const isHttp = /^https?:\/\//i.test(src);
+const isPublic = src.startsWith("/");
+
+let inlineSvg: string | undefined;
+if (isSvg && !isHttp) {
+    const filePath = isPublic
+        ? path.join(process.cwd(), "public", src.slice(1).split(/[?#]/)[0])
+        : path.join(process.cwd(), "src", cleanSrc);
+    try {
+        inlineSvg = fs
+            .readFileSync(filePath, "utf-8")
+            .replace(/<\?xml[^>]*\?>\s*/i, "")
+            .replace(/<!DOCTYPE[^>]*>\s*/i, "")
+            .trim();
+    } catch {
+        console.error(`\n[ERROR] [SignatureModule] SVG file not found: ${filePath}`);
+    }
+}
+---
+
+{
+    inlineSvg ? (
+        <span
+            class:list={["signature-svg", className]}
+            role="img"
+            aria-label={alt}
+            set:html={inlineSvg}
+        />
+    ) : (
+        <ImageModule src={src} alt={alt} class={className} />
+    )
+}

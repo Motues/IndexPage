@@ -9,15 +9,15 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^5.13.2",
-    "astro-icon": "^1.1.5",
-    "sharp": "^0.34.3"
+    "astro": "^7.5.2",
+    "astro-icon": "^1.2.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@iconify-json/fa6-brands": "^1.2.6",
     "@iconify-json/fa6-solid": "^1.2.4",
-    "@iconify-json/simple-icons": "^1.2.48",
+    "@iconify-json/simple-icons": "^1.2.107",
     "@iconify-json/svg-spinners": "^1.2.4",
-    "@iconify-json/vscode-icons": "^1.2.29"
+    "@iconify-json/vscode-icons": "^1.2.107"
   }
 }

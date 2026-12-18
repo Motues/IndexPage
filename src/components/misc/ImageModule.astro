@@ -20,22 +20,36 @@ const isLocal = !(
     src.startsWith("/") ||
     src.startsWith("http")
 );
-const isPublic = src.startsWith("/");
+const isSvg = src.split(/[?#]/)[0].toLowerCase().endsWith(".svg");
 
 let imageLoad;
+let svgUrl;
 if (isLocal) {
-    const images = import.meta.glob<ImageMetadata>("../../assets/**", { import : "default" });
     let imagePath = path.normalize(path.join("../../", "/", src)).replace(/\\/g, "/");
-    const image = images[imagePath];
-    if(!image) {
-        console.error(`\n[ERROR] Image file not found: ${imagePath.replace('../../', 'src/')}`);
+    if (isSvg) {
+        const svgs = import.meta.glob<string>("../../**/*.svg", { query: "?url", import: "default", eager: true });
+        svgUrl = svgs[imagePath];
+        if (!svgUrl) {
+            console.error(`\n[ERROR] Image file not found: ${imagePath.replace('../../', 'src/')}`);
+        }
+    } else {
+        const images = import.meta.glob<ImageMetadata>("../../**/*.{png,jpg,jpeg,webp,avif,gif}", { import : "default" });
+        const image = images[imagePath];
+        if(!image) {
+            console.error(`\n[ERROR] Image file not found: ${imagePath.replace('../../', 'src/')}`);
+        } else {
+            imageLoad = await image();
+        }
     }
-    imageLoad = await image();
 }
 ---
 { 
     isLocal && imageLoad && 
     <Image src={imageLoad} alt={alt || ""}  id={id || ""} class={className || ""}/>
+}
+{
+    isLocal && svgUrl &&
+    <img src={svgUrl} alt={alt || ""} id={id || ""} class={className || ""}/>
 }
 {
     !isLocal &&

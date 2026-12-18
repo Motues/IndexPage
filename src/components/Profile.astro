@@ -1,9 +1,11 @@
 ---
 import { profileConfig } from "../config";
 import ImageModule from "./misc/ImageModule.astro"
+import SignatureModule from "./misc/SignatureModule.astro"
 import IconModule from './misc/IconModule.astro'
 
 const config = profileConfig;
+const signature = config.signature?.trim();
 ---
 
 <div class="profile">
@@ -11,7 +13,13 @@ const config = profileConfig;
         <ImageModule src={profileConfig.avatar} alt="avator" class="image"/>
     </div>
     <div class="text"> 
-        <div class="name">{config.name}</div>
+        <div class="name">
+            {signature ? (
+                <SignatureModule src={signature} alt={config.name} class="signature" />
+            ) : (
+                config.name
+            )}
+        </div>
         <div class="discription">{config.description}</div>
     </div>
     
@@ -55,6 +63,25 @@ const config = profileConfig;
     /* font-weight: bold; */
     margin-bottom: 0.5rem;
     
+}
+.text .name :global(.signature) {
+    display: block;
+    height: 2rem;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    object-fit: contain;
+}
+.text .name :global(.signature-svg) {
+    display: flex;
+    justify-content: center;
+}
+.text .name :global(.signature-svg svg) {
+    display: block;
+    height: 2rem;
+    width: auto;
+    max-width: 100%;
+    fill: currentColor;
 }
 .text .discription{ 
     font-size: 0.9rem;
